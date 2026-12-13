@@ -1,8 +1,39 @@
 import { render } from '@vue-email/render'
 import { resend } from '~/lib/resend'
+import { sendViaSequenzy } from '~/lib/sequenzy'
 import WelcomeEmail from '~/emails/WelcomeEmail.vue'
 import SubscriptionEmail from '~/emails/SubscriptionEmail.vue'
 import CancellationEmail from '~/emails/CancellationEmail.vue'
+
+async function dispatchEmail({
+  from,
+  to,
+  subject,
+  html
+}: {
+  from: string
+  to: string
+  subject: string
+  html: string
+}) {
+  const config = useRuntimeConfig()
+  if (config.EmailProvider === 'sequenzy' && config.SequenzyApiKey) {
+    const data = await sendViaSequenzy({
+      apiKey: config.SequenzyApiKey,
+      from,
+      to,
+      subject,
+      html
+    })
+    return { data, error: null }
+  }
+  return await resend.emails.send({
+    from,
+    to: [to],
+    subject,
+    html
+  })
+}
 
 export interface SendWelcomeEmailParams {
   to: string
@@ -28,12 +59,12 @@ export async function sendWelcomeEmail({
       baseUrl
     })
 
-    // Send the email using Resend
-    const { data, error } = await resend.emails.send({
+    // Send the email using configured provider (Resend default, or Sequenzy)
+    const { data, error } = await dispatchEmail({
       from: process.env.NODE_ENV === 'production'
         ? 'onboarding@yourdomain.com' // Replace with your verified domain in production
         : 'onboarding@resend.dev', // Resend test domain for development
-      to: [process.env.NODE_ENV === 'production' ? to : 'delivered@resend.dev'],
+      to: process.env.NODE_ENV === 'production' ? to : 'delivered@resend.dev',
       subject: `Welcome to ${appName}!`,
       html
     })
@@ -63,9 +94,9 @@ export async function sendEmail({
   from?: string
 }) {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await dispatchEmail({
       from: process.env.NODE_ENV === 'production' ? from : 'noreply@resend.dev',
-      to: [to],
+      to,
       subject,
       html
     })
@@ -119,12 +150,12 @@ export async function sendSubscriptionEmail({
       baseUrl
     })
 
-    // Send the email using Resend
-    const { data, error } = await resend.emails.send({
+    // Send the email using configured provider (Resend default, or Sequenzy)
+    const { data, error } = await dispatchEmail({
       from: process.env.NODE_ENV === 'production'
         ? 'billing@yourdomain.com' // Replace with your verified domain in production
         : 'billing@resend.dev', // Resend test domain for development
-      to: [to],
+      to,
       subject: `Your ${subscriptionName} subscription is now active!`,
       html
     })
@@ -172,12 +203,12 @@ export async function sendCancellationEmail({
       baseUrl
     })
 
-    // Send the email using Resend
-    const { data, error } = await resend.emails.send({
+    // Send the email using configured provider (Resend default, or Sequenzy)
+    const { data, error } = await dispatchEmail({
       from: process.env.NODE_ENV === 'production'
         ? 'billing@yourdomain.com' // Replace with your verified domain in production
         : 'billing@resend.dev', // Resend test domain for development
-      to: [to],
+      to,
       subject: `Your ${subscriptionName} subscription has been cancelled`,
       html
     })

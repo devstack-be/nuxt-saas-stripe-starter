@@ -22,6 +22,8 @@ export default defineNuxtConfig({
     StripeSecretKey: '',
     StripeWebhookSecret: '',
     ResendApiKey: '',
+    SequenzyApiKey: '',
+    EmailProvider: 'resend',
     public: {
       SiteUrl: ''
     }
